@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ALL FRIEND - Test</title>
+</head>
+<body>
+  <h2>ALL FRIEND Firebase Test</h2>
+
+  <input id="email" type="email" placeholder="Email" />
+  <input id="password" type="password" placeholder="Password (min 6)" />
+  <button id="signupBtn">Sign Up</button>
+  <button id="loginBtn">Login</button>
+  <button id="logoutBtn">Logout</button>
+
+  <pre id="status">Ready...</pre>
+  <pre id="flags"></pre>
+
+  <script type="module">
+    import { auth, db } from "./firebase.js";
+    import {
+      createUserWithEmailAndPassword,
+      signInWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const statusEl = document.getElementById("status");
+    const flagsEl = document.getElementById("flags");
+
+    const getInputs = () => ({
+      email: document.getElementById("email").value.trim(),
+      password: document.getElementById("password").value
+    });
+
+    document.getElementById("signupBtn").onclick = async () => {
+      try {
+        const { email, password } = getInputs();
+        await createUserWithEmailAndPassword(auth, email, password);
+      } catch (err) {
+        statusEl.textContent = "Signup Error: " + err.message;
+      }
+    };
+
+    document.getElementById("loginBtn").onclick = async () => {
+      try {
+        const { email, password } = getInputs();
+        await signInWithEmailAndPassword(auth, email, password);
+      } catch (err) {
+        statusEl.textContent = "Login Error: " + err.message;
+      }
+    };
+
+    document.getElementById("logoutBtn").onclick = async () => {
+      await signOut(auth);
+    };
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        statusEl.textContent = "Logged out";
+        flagsEl.textContent = "";
+        return;
+      }
+      statusEl.textContent = "Logged in as: " + user.email;
+      try {
+        const snap = await getDoc(doc(db, "app_config", "feature_flags"));
+        flagsEl.textContent = snap.exists()
+          ? JSON.stringify(snap.data(), null, 2)
+          : "feature_flags doc not found";
+      } catch (err) {
+        flagsEl.textContent = "Read Error: " + err.message;
+      }
+    });
+  </script>
+</body>
+</html>
